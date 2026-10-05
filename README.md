@@ -1,79 +1,144 @@
 # SlitherKing
 
-An arcade-style Snake game built with Java Swing featuring dynamic gameplay mechanics, special power-ups, obstacle avoidance, and persistent scoring.
+An arcade-style Snake game built in Java Swing featuring dynamic gameplay mechanics, special power-ups, obstacle avoidance, and persistent scoring.
 
 ---
 
 ## Overview
 
-**SlitherKing** is a modern take on the classic Snake arcade experience. Developed in Java utilizing the Swing framework, it introduces interactive gameplay elements including moving obstacles, time-sensitive food items, responsive level scaling, and dual input support featuring both traditional keyboard navigation and on-screen virtual joysticks.
+**SlitherKing** is an enhanced, modern adaptation of the classic Snake arcade game. Developed in Java using the Swing GUI toolkit, it incorporates engaging mechanics such as timed moving obstacles, distinct consumable food types with varying effects, progressive speed scaling, and dual control schemes supporting both keyboard controls and responsive on-screen virtual joysticks.
 
 ---
 
 ## Features
 
-- **Dynamic Level Progression**: Game speed dynamically accelerates as your score increases (every 50 points), providing an escalating challenge.
-- **Special Consumables & Power-ups**: Various food types spawn with unique effects, ranging from speed boosts to score reductions and rare golden stars.
-- **Hazardous Obstacles**: Procedurally generated arena obstacles with timed lifecycles test agility and reflexes.
-- **Dual Control Scheme**: Full support for both keyboard inputs (Arrow keys / WASD) and on-screen touch/mouse virtual joysticks.
-- **Visual Polish & HUD**: Clean gradient backdrops, glowing food markers, custom snake rendering, and real-time statistics overlay.
-- **Persistent High Scores**: High scores are automatically saved between sessions via the Java Preferences API.
+- **Dynamic Level Progression**: Game speed steadily increases as score milestones are reached (every 50 points), elevating challenge over time.
+- **Diverse Consumables**: Spawns multiple food varieties with distinct visual cues, bonuses, point deductions, and temporary speed modifiers.
+- **Procedural Obstacles**: Timed obstacles spawn across the arena, requiring agility and strategic path planning.
+- **Dual Control Scheme**: Fluid gameplay via standard keyboard bindings (Arrow keys or WASD) alongside intuitive on-screen touch/mouse virtual joysticks.
+- **State Management**: Full support for Title, Playing, Paused, and Game Over states with instant restart capabilities.
+- **Persistent High Scores**: High scores are preserved across sessions automatically using the Java Preferences API.
+- **Responsive Visuals & HUD**: Dynamic scaling to fit window and maximized displays, accented with gradient backgrounds, glowing collectibles, and a real-time HUD overlay.
 
 ---
 
 ## Controls & Input
 
-SlitherKing supports two intuitive input methods:
+SlitherKing accommodates both keyboard players and mouse/touch navigation:
 
-### Keyboard Controls
+### Keyboard
 
 | Key | Action |
 |:---|:---|
-| **Arrow Keys** or **W, A, S, D** | Steer snake (Up, Down, Left, Right) |
+| **Arrow Keys** / **W, A, S, D** | Steer snake (Up, Down, Left, Right) |
 | **P** | Pause / Resume game |
-| **R** | Restart game (Game Over screen) |
-| **Enter** | Start game (Title screen) |
+| **R** | Restart game (from Game Over screen) |
+| **Enter** | Start game (from Title screen) |
 
-### Virtual Joystick (Mouse / Touch)
+### Virtual Joysticks (Mouse / Touch)
 
-- **Left Joystick** (Bottom-Left): Steer Up / Down
-- **Right Joystick** (Bottom-Right): Steer Left / Right
+- **Left Joystick** (Bottom-Left): Steer Up and Down
+- **Right Joystick** (Bottom-Right): Steer Left and Right
+- **On-Screen Buttons**: Interactive Title play button, Pause button, and Game Over restart trigger.
 
 ---
 
-## Consumables & Food Types
+## Consumables & Gameplay Mechanics
 
-Each consumable item alters gameplay dynamics differently:
+Each consumable item introduces different strategic decisions during gameplay:
 
-| Item | Indicator | Points | Effect |
+| Item | Color | Points | Mechanics & Effect |
 |:---|:---:|:---:|:---|
-| **Standard Food** | 🔴 Red | `+10` | Standard point reward and snake growth |
-| **Speed Boost** | 🔵 Cyan | `+20` | Grants a temporary speed increase for 5 seconds |
-| **Poison Food** | 🟢 Green | `-20` | Deducts score and shrinks the snake by 2 segments |
-| **Golden Star** | ⭐ Gold | `+50` | Rare high-value bonus item spawning once per level |
+| **Standard Food** | 🔴 Red | `+10` | Standard point award and adds 1 segment to the snake |
+| **Speed Boost** | 🔵 Cyan | `+20` | Temporarily accelerates snake movement for 5 seconds |
+| **Poison Apple** | 🟢 Green | `-20` | Penalizes score and shrinks the snake body by 2 segments |
+| **Golden Star** | ⭐ Gold | `+50` | High-value special item that spawns once per level |
+
+### Difficulty & Level Scaling
+
+- **Speed Progression**: The base tick speed starts at `150 ms` and increases by `5 ms` with each new level attained (every `50 points`).
+- **Speed Boost Stack**: Collecting cyan boost food grants an immediate temporary `50 ms` speed reduction (faster movement) for 5 seconds.
+- **Obstacle Cycling**: Obstacles are refreshed on a timer, continuously altering navigable routes on the grid.
 
 ---
 
-## Setup & Running
+## Architecture & Project Structure
+
+The project is structured with modular separation of responsibilities:
+
+```
+SlitherKing/
+├── SlitherKing.java       # Application entry point and JFrame setup
+├── GamePanel.java         # Central game loop, event listeners, state machine, rendering engine
+├── Snake.java             # Snake segment queue, direction, growth, and collision logic
+├── FoodManager.java       # Food spawning, types, positions, and lifetime management
+├── ObstacleManager.java   # Procedural obstacle block placement and regeneration
+├── ScoreManager.java      # Score tracking, level calculations, and persistent storage
+├── GameConstants.java     # Central configuration for board dimensions, colors, speeds, and rules
+├── Direction.java         # Enum defining directional vectors (UP, DOWN, LEFT, RIGHT)
+└── FoodType.java          # Enum defining collectible varieties (NORMAL, BONUS, POISON, STAR)
+```
+
+### Key Technical Details
+
+- **Game Engine**: Driven by Swing `Timer` loops handling tick updates, obstacle refreshes, and animated transitions at consistent intervals.
+- **Persistence**: High score data is managed via `java.util.prefs.Preferences` under user space, requiring no external database or local configuration files.
+- **Rendering**: Implemented through Java 2D graphics (`Graphics2D`) with anti-aliasing hints, custom geometric scaling, and gradient rendering.
+
+---
+
+## Getting Started
 
 ### Prerequisites
 
-- **Java Development Kit (JDK) 11** or higher ([Download JDK](https://adoptium.net))
+- **Java Development Kit (JDK) 11** or later ([Adoptium OpenJDK](https://adoptium.net/))
 
-### Quick Start (Terminal)
-
-Compile and launch the game directly from the command line:
-
+Verify your Java installation:
 ```bash
-# Compile source files
-javac *.java
-
-# Launch the game
-java SlitherKing
+java -version
+javac -version
 ```
 
-### Running in VS Code
+### Build & Run from Command Line
 
-1. Install the **Extension Pack for Java** in VS Code.
-2. Open the project folder in VS Code.
-3. Open `SlitherKing.java` and click **Run** or press **F5**.
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/Aditthan-07/SlitherKing.git
+   cd SlitherKing
+   ```
+
+2. **Compile the source files:**
+   ```bash
+   javac *.java
+   ```
+
+3. **Launch the game:**
+   ```bash
+   java SlitherKing
+   ```
+
+### Running with VS Code
+
+1. Open the repository root directory in VS Code:
+   ```bash
+   code .
+   ```
+2. Ensure the **Extension Pack for Java** extension is installed.
+3. Open `SlitherKing.java` and click **Run** (or press `F5`).
+
+---
+
+## Configuration & Tuning
+
+All gameplay mechanics and visual parameters are centralized in `GameConstants.java`. You can easily adjust:
+
+- **Grid Dimensions**: `GRID_SIZE`, `BORDER_MARGIN`, `MIN_GAP`
+- **Speed & Timers**: `BASE_SPEED`, `MIN_SPEED`, `SPEED_STEP`, `FOOD_MOVE_INTERVAL`, `OBSTACLE_LIFETIME`
+- **Scoring Values**: `SCORE_NORMAL`, `SCORE_BONUS`, `SCORE_STAR`, `SCORE_POISON`, `SCORE_PER_LEVEL`
+- **Color Themes**: Background gradients, snake head/body/tail gradients, obstacle palettes, and HUD colors.
+
+---
+
+## Author
+
+- **Aditthan** — [@Aditthan-07](https://github.com/Aditthan-07)
