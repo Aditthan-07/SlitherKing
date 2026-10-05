@@ -1,92 +1,79 @@
 # SlitherKing
 
-A polished Snake game built in Java using Swing.
+An arcade-style Snake game built with Java Swing featuring dynamic gameplay mechanics, special power-ups, obstacle avoidance, and persistent scoring.
 
-## Project Structure
+---
 
-```
-SlitherKing/
-├── src/                  Java source files
-│   ├── SlitherKing.java  Entry point
-│   ├── GamePanel.java    Game loop, rendering, input
-│   ├── Snake.java        Snake movement and body logic
-│   ├── FoodManager.java  All food types and spawning
-│   ├── ObstacleManager.java  Obstacle generation
-│   ├── ScoreManager.java Scoring and persistent high score
-│   ├── Direction.java    Enum for movement direction
-│   ├── FoodType.java     Enum for food types
-│   └── GameConstants.java  All tunable values in one place
-├── bin/                  Compiled .class files (auto-generated)
-└── .vscode/              VS Code configuration
-```
+## Overview
 
-## How to Set Up and Run in VS Code
+**SlitherKing** is a modern take on the classic Snake arcade experience. Developed in Java utilizing the Swing framework, it introduces interactive gameplay elements including moving obstacles, time-sensitive food items, responsive level scaling, and dual input support featuring both traditional keyboard navigation and on-screen virtual joysticks.
 
-### Step 1 — Install Java
+---
 
-You need JDK 11 or newer installed on your machine.
+## Features
 
-- Download from: https://adoptium.net
-- Install it, then verify by opening a terminal and running:
-  ```
-  java -version
-  ```
-  You should see something like `openjdk version "21.x.x"`.
+- **Dynamic Level Progression**: Game speed dynamically accelerates as your score increases (every 50 points), providing an escalating challenge.
+- **Special Consumables & Power-ups**: Various food types spawn with unique effects, ranging from speed boosts to score reductions and rare golden stars.
+- **Hazardous Obstacles**: Procedurally generated arena obstacles with timed lifecycles test agility and reflexes.
+- **Dual Control Scheme**: Full support for both keyboard inputs (Arrow keys / WASD) and on-screen touch/mouse virtual joysticks.
+- **Visual Polish & HUD**: Clean gradient backdrops, glowing food markers, custom snake rendering, and real-time statistics overlay.
+- **Persistent High Scores**: High scores are automatically saved between sessions via the Java Preferences API.
 
-### Step 2 — Install VS Code Extensions
+---
 
-Open VS Code, go to the Extensions panel (Ctrl+Shift+X), and install:
+## Controls & Input
 
-- **Extension Pack for Java** (by Microsoft)
+SlitherKing supports two intuitive input methods:
 
-This single pack installs everything needed: the language server, debugger, and project manager.
-
-### Step 3 — Open the Project
-
-1. Open VS Code
-2. Go to **File → Open Folder**
-3. Select the `SlitherKing` folder (the one containing `src/` and `.vscode/`)
-4. VS Code will automatically detect it as a Java project
-
-### Step 4 — Run the Game
-
-**Option A — Using the Run button (easiest):**
-- Open `src/SlitherKing.java`
-- Click the **Run** button that appears above the `main` method
-- Or press **F5**
-
-**Option B — Using the terminal:**
-- Open the terminal in VS Code: **Terminal → New Terminal**
-- Run these two commands:
-  ```
-  javac -d bin src/*.java
-  java -cp bin SlitherKing
-  ```
-  The first command compiles all source files into `bin/`.
-  The second command runs the game.
-
-## Controls
+### Keyboard Controls
 
 | Key | Action |
-|-----|--------|
-| Arrow keys or WASD | Move snake |
-| P | Pause / Resume |
-| R | Restart (on Game Over screen) |
-| Enter | Start game (on Title screen) |
+|:---|:---|
+| **Arrow Keys** or **W, A, S, D** | Steer snake (Up, Down, Left, Right) |
+| **P** | Pause / Resume game |
+| **R** | Restart game (Game Over screen) |
+| **Enter** | Start game (Title screen) |
 
-Left joystick (bottom-left) → Up / Down  
-Right joystick (bottom-right) → Left / Right
+### Virtual Joystick (Mouse / Touch)
 
-## Food Types
+- **Left Joystick** (Bottom-Left): Steer Up / Down
+- **Right Joystick** (Bottom-Right): Steer Left / Right
 
-| Colour | Effect |
-|--------|--------|
-| 🔴 Red | +10 pts, normal food |
-| 🔵 Cyan | +20 pts, speed boost for 5 seconds |
-| 🟢 Green | -20 pts, shrinks snake by 2 |
-| ⭐ Gold | +50 pts, spawns once per level |
+---
 
-## High Score
+## Consumables & Food Types
 
-Your all-time best score is saved automatically using Java Preferences.
-It persists between sessions without needing any extra files.
+Each consumable item alters gameplay dynamics differently:
+
+| Item | Indicator | Points | Effect |
+|:---|:---:|:---:|:---|
+| **Standard Food** | 🔴 Red | `+10` | Standard point reward and snake growth |
+| **Speed Boost** | 🔵 Cyan | `+20` | Grants a temporary speed increase for 5 seconds |
+| **Poison Food** | 🟢 Green | `-20` | Deducts score and shrinks the snake by 2 segments |
+| **Golden Star** | ⭐ Gold | `+50` | Rare high-value bonus item spawning once per level |
+
+---
+
+## Setup & Running
+
+### Prerequisites
+
+- **Java Development Kit (JDK) 11** or higher ([Download JDK](https://adoptium.net))
+
+### Quick Start (Terminal)
+
+Compile and launch the game directly from the command line:
+
+```bash
+# Compile source files
+javac *.java
+
+# Launch the game
+java SlitherKing
+```
+
+### Running in VS Code
+
+1. Install the **Extension Pack for Java** in VS Code.
+2. Open the project folder in VS Code.
+3. Open `SlitherKing.java` and click **Run** or press **F5**.
