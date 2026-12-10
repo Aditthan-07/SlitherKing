@@ -1,0 +1,86 @@
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
+/** Unit tests for FoodManager and ObstacleManager. */
+public final class ManagersTest {
+    private ManagersTest() {}
+
+    public static int runAll() {
+        testFoodSpawnAndAvoidsSnakeAndObstacles();
+        testFoodBonusWithoutNormalAndConsumeLifecycle();
+        testObstacleGenerationAndStartSafeZone();
+        testObstacleRefreshBoundedOnExtremeLevel();
+        return 4;
+    }
+
+    private static void testFoodSpawnAndAvoidsSnakeAndObstacles() {
+        FoodManager fm = new FoodManager(new Random(7L), null);
+        Snake snake = new Snake(GameConstants.START_X, GameConstants.START_Y, Direction.RIGHT);
+        List<FoodManager.Rectangle2D> obs = Collections.singletonList(new FoodManager.Rectangle2D(10, 10, 2, 2));
+
+        for (int i = 0; i < 30; i++) {
+            fm.spawnNormal(snake, obs);
+            FoodManager.FoodItem item = fm.getNormal();
+            TestAssert.assertNotNull(item, "normal food spawned");
+            TestAssert.assertFalse(snake.containsPoint(item.position), "food does not overlap snake");
+            TestAssert.assertFalse(obs.get(0).contains(item.position.x, item.position.y), "food does not overlap obstacle");
+            TestAssert.assertTrue(
+                item.position.x >= 0 && item.position.x < GameConstants.GRID_SIZE
+                    && item.position.y >= 0 && item.position.y < GameConstants.GRID_SIZE,
+                "food coordinates inside board"
+            );
+        }
+    }
+
+    private static void testFoodBonusWithoutNormalAndConsumeLifecycle() {
+        FoodManager fm = new FoodManager(new Random(42L), null);
+        Snake snake = new Snake(5, 5, Direction.RIGHT);
+        try {
+            // Bonus spawn when normalFood is null must fall back cleanly instead of NPE
+            fm.trySpawnBonus(snake, Collections.emptyList());
+            FoodManager.FoodItem bonus = fm.getBonus();
+            TestAssert.assertNotNull(bonus, "bonus spawned even when normal food is null");
+            TestAssert.assertEquals(FoodType.BONUS, fm.checkEaten(bonus.position), "checkEaten matches BONUS");
+            fm.consume(FoodType.BONUS);
+            TestAssert.assertNull(fm.getBonus(), "bonus cleared after consume");
+            TestAssert.assertNull(fm.checkEaten(null), "checkEaten(null) safely returns null");
+        } finally {
+            fm.stopAllTimers();
+        }
+    }
+
+    private static void testObstacleGenerationAndStartSafeZone() {
+        ObstacleManager om = new ObstacleManager(new Random(11L));
+        Snake snake = new Snake(GameConstants.START_X, GameConstants.START_Y, Direction.RIGHT);
+        om.generate(3, snake, null);
+
+        List<Rectangle> rects = om.getObstacles();
+        TestAssert.assertEquals(GameConstants.BASE_OBSTACLE_COUNT + 2, rects.size(), "expected obstacle count for level 3");
+        for (Rectangle r : rects) {
+            for (Point p : snake.getBody()) {
+                TestAssert.assertFalse(r.contains(p), "obstacle never overlaps snake");
+            }
+            for (int dx = 0; dx < r.width; dx++) {
+                for (int dy = 0; dy < r.height; dy++) {
+                    double dist = Math.hypot((r.x + dx) - GameConstants.START_X, (r.y + dy) - GameConstants.START_Y);
+                    TestAssert.assertTrue(dist > 3.0, "obstacle keeps safe margin from start cell");
+                }
+            }
+        }
+    }
+
+    private static void testObstacleRefreshBoundedOnExtremeLevel() {
+        ObstacleManager om = new ObstacleManager(new Random(99L));
+        Snake snake = new Snake(GameConstants.START_X, GameConstants.START_Y, Direction.RIGHT);
+        FoodManager fm = new FoodManager(new Random(99L), null);
+        fm.spawnNormal(snake, Collections.emptyList());
+
+        // Extreme level exceeds physical grid capacity; refresh must terminate rather than infinite-loop.
+        om.generate(250, snake, fm);
+        om.refresh(250, snake, fm);
+        TestAssert.assertTrue(om.getObstacles().size() > 0, "places feasible obstacles without hanging");
+    }
+}
