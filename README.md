@@ -1,5 +1,8 @@
 # SlitherKing
 
+[![CI](https://github.com/Aditthan-07/SlitherKing/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditthan-07/SlitherKing/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 An arcade-style Snake game built in Java Swing featuring dynamic gameplay mechanics, special power-ups, obstacle avoidance, and persistent scoring.
 
 ---
@@ -68,15 +71,24 @@ The project is structured with modular separation of responsibilities:
 
 ```
 SlitherKing/
-├── SlitherKing.java       # Application entry point and JFrame setup
-├── GamePanel.java         # Central game loop, event listeners, state machine, rendering engine
-├── Snake.java             # Snake segment queue, direction, growth, and collision logic
-├── FoodManager.java       # Food spawning, types, positions, and lifetime management
-├── ObstacleManager.java   # Procedural obstacle block placement and regeneration
-├── ScoreManager.java      # Score tracking, level calculations, and persistent storage
-├── GameConstants.java     # Central configuration for board dimensions, colors, speeds, and rules
-├── Direction.java         # Enum defining directional vectors (UP, DOWN, LEFT, RIGHT)
-└── FoodType.java          # Enum defining collectible varieties (NORMAL, BONUS, POISON, STAR)
+├── .github/workflows/
+│   └── ci.yml                 # Automated Java compilation and headless test workflow
+├── src/
+│   ├── SlitherKing.java       # Application entry point and JFrame setup
+│   ├── GamePanel.java         # Central game loop, event listeners, state machine, rendering engine
+│   ├── Snake.java             # Snake segment queue, direction, growth, and collision logic
+│   ├── FoodManager.java       # Food spawning, types, positions, and lifetime management
+│   ├── ObstacleManager.java   # Procedural obstacle block placement and regeneration
+│   ├── ScoreManager.java      # Score tracking, level calculations, and persistent storage
+│   ├── GameConstants.java     # Central configuration for board dimensions, colors, speeds, and rules
+│   ├── Direction.java         # Enum defining directional vectors (UP, DOWN, LEFT, RIGHT)
+│   └── FoodType.java          # Enum defining collectible varieties (NORMAL, BONUS, POISON, STAR)
+├── tests/
+│   ├── SlitherKingTestSuite.java  # Headless test suite runner
+│   ├── CoreLogicTest.java         # Unit tests for Direction, Snake, and ScoreManager
+│   ├── ManagersTest.java          # Unit tests for FoodManager and ObstacleManager
+│   └── TestAssert.java            # Lightweight assertion utilities
+└── LICENSE                        # MIT License
 ```
 
 ### Key Technical Details
@@ -109,13 +121,20 @@ javac -version
 
 2. **Compile the source files:**
    ```bash
-   javac *.java
+   javac -d bin src/*.java
    ```
 
 3. **Launch the game:**
    ```bash
-   java SlitherKing
+   java -cp bin SlitherKing
    ```
+
+### Run Headless Unit Tests
+
+```bash
+javac -d out src/*.java tests/*.java
+java -cp out SlitherKingTestSuite
+```
 
 ### Running with VS Code
 
@@ -124,7 +143,7 @@ javac -version
    code .
    ```
 2. Ensure the **Extension Pack for Java** extension is installed.
-3. Open `SlitherKing.java` and click **Run** (or press `F5`).
+3. Open `src/SlitherKing.java` and click **Run** (or press `F5`).
 
 ---
 
@@ -142,3 +161,9 @@ All gameplay mechanics and visual parameters are centralized in `GameConstants.j
 ## Author
 
 - **Aditthan** — [@Aditthan-07](https://github.com/Aditthan-07)
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
