@@ -1,0 +1,17 @@
+# Compiled Java bytecode
+bin/
+out/
+*.class
+
+# Package / archive files
+*.jar
+*.war
+*.ear
+
+# IDE / OS metadata
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

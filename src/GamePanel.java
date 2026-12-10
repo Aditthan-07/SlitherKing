@@ -20,7 +20,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     private int speed       = GameConstants.BASE_SPEED;
     private int baseSpeed   = GameConstants.BASE_SPEED;
     private boolean isSpeedBoostActive = false;
-    private boolean firstMove = true;
 
     
     private Timer gameTimer;
@@ -131,7 +130,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         level     = 1;
         baseSpeed = GameConstants.BASE_SPEED;
         speed     = baseSpeed;
-        firstMove = true;
         showRestart       = false;
         isSpeedBoostActive= false;
         state     = GameState.PLAYING;
@@ -139,9 +137,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         snake     = new Snake(GameConstants.START_X, GameConstants.START_Y, Direction.RIGHT);
         scores.reset();
 
-        obstacles.generate(level);
+        obstacles.generate(level, snake, null);
 
-        
         food.stopAllTimers();
         food = new FoodManager(random, this::repaint);
         food.spawnNormal(snake, toRect2D(obstacles.getObstacles()));
@@ -161,6 +158,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         obstacleTimer.start();
 
         updateLayout();
+        requestFocusInWindow();
         repaint();
     }
 
@@ -198,7 +196,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
         if (src == speedBoostTimer) {
             speed = baseSpeed;
-            gameTimer.setDelay(speed);
+            if (gameTimer != null) {
+                gameTimer.setDelay(speed);
+            }
             isSpeedBoostActive = false;
             repaint();
             return;
@@ -208,28 +208,20 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             repaint();
             return;
         }
-        
 
         if (src != gameTimer || state != GameState.PLAYING) return;
 
-        
-        
         Point nextHead = peekNextHead();
         FoodType aboutToEat = food.checkEaten(nextHead);
         boolean growNow = (aboutToEat == FoodType.NORMAL || aboutToEat == FoodType.BONUS || aboutToEat == FoodType.STAR);
 
         snake.move(GameConstants.GRID_SIZE, growNow);
 
-        if (!firstMove) {
-            checkCollision();
-            if (state == GameState.GAME_OVER) return;
-        } else {
-            firstMove = false;
-        }
+        checkCollision();
+        if (state == GameState.GAME_OVER) return;
 
         handleEating(aboutToEat);
 
-        
         List<FoodManager.Rectangle2D> obs2d = toRect2D(obstacles.getObstacles());
         if (food.getPoison() == null && random.nextDouble() < GameConstants.POISON_SPAWN_CHANCE)
             food.trySpawnPoison(snake, obs2d);
@@ -238,7 +230,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (food.getStar() == null && random.nextDouble() < GameConstants.STAR_SPAWN_CHANCE)
             food.trySpawnStar(snake, obs2d);
 
-        
         if (scores.getScore() >= level * GameConstants.SCORE_PER_LEVEL) {
             level++;
             food.resetLevelStar();
@@ -247,7 +238,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                 speed = baseSpeed;
                 gameTimer.setDelay(speed);
             }
-            obstacles.generate(level);
+            obstacles.generate(level, snake, food);
         }
 
         repaint();
@@ -287,8 +278,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             case BONUS -> {
                 scores.add(GameConstants.SCORE_BONUS);
                 food.consume(FoodType.BONUS);
-                
-                snake.grow(1);
                 activateSpeedBoost();
             }
             case POISON -> {
@@ -893,11 +882,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             stop(gameTimer);
             stop(foodMoveTimer);
             stop(obstacleTimer);
+            if (isSpeedBoostActive) stop(speedBoostTimer);
         } else if (state == GameState.PAUSED) {
             state = GameState.PLAYING;
-            gameTimer.start();
-            foodMoveTimer.start();
-            obstacleTimer.start();
+            if (gameTimer != null) gameTimer.start();
+            if (foodMoveTimer != null) foodMoveTimer.start();
+            if (obstacleTimer != null) obstacleTimer.start();
+            if (isSpeedBoostActive && speedBoostTimer != null) speedBoostTimer.start();
         }
         repaint();
     }
