@@ -1,6 +1,7 @@
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -14,14 +15,20 @@ public class ObstacleManager {
     }
 
     public void generate(int level) {
+        generate(level, null, null);
+    }
+
+    public void generate(int level, Snake snake, FoodManager food) {
         obstacles.clear();
-        int count = GameConstants.BASE_OBSTACLE_COUNT + (level - 1);
+        int safeLevel = Math.max(1, level);
+        int count = GameConstants.BASE_OBSTACLE_COUNT + (safeLevel - 1);
         for (int i = 0; i < count; i++) {
-            addRandom(null, null);
+            if (!addRandom(snake, food)) {
+                break;
+            }
         }
     }
 
-    
     public void refresh(int level, Snake snake, FoodManager food) {
         for (int i = obstacles.size() - 1; i >= 0; i--) {
             if (random.nextBoolean()) {
@@ -39,9 +46,12 @@ public class ObstacleManager {
             }
         }
 
-        int target = GameConstants.BASE_OBSTACLE_COUNT + (level - 1);
+        int safeLevel = Math.max(1, level);
+        int target = GameConstants.BASE_OBSTACLE_COUNT + (safeLevel - 1);
         while (obstacles.size() < target) {
-            addRandom(snake, food);
+            if (!addRandom(snake, food)) {
+                break;
+            }
         }
     }
 
@@ -50,39 +60,42 @@ public class ObstacleManager {
         return false;
     }
 
-    public List<Rectangle> getObstacles() { return obstacles; }
+    public List<Rectangle> getObstacles() { return Collections.unmodifiableList(obstacles); }
 
-    
-
-    private void addRandom(Snake snake, FoodManager food) {
+    private boolean addRandom(Snake snake, FoodManager food) {
         for (int attempt = 0; attempt < 100; attempt++) {
             Rectangle cand = candidateRect();
             if (isValid(cand, snake, food, -1)) {
                 obstacles.add(cand);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     private Rectangle candidateRect() {
         int g = GameConstants.GRID_SIZE;
         int m = GameConstants.BORDER_MARGIN;
         int s = GameConstants.OBS_SIZE;
-        int x = random.nextInt(g - s - 2 * m) + m;
-        int y = random.nextInt(g - s - 2 * m) + m;
+        int span = Math.max(1, g - s - 2 * m);
+        int x = random.nextInt(span) + m;
+        int y = random.nextInt(span) + m;
         return new Rectangle(x, y, s, s);
     }
 
     private boolean isValid(Rectangle cand, Snake snake, FoodManager food, int skip) {
-        
-        if (distanceFromStart(cand.x, cand.y) <= 3) return false;
+        for (int dx = 0; dx < cand.width; dx++) {
+            for (int dy = 0; dy < cand.height; dy++) {
+                if (distanceFromStart(cand.x + dx, cand.y + dy) <= 3.0) {
+                    return false;
+                }
+            }
+        }
 
-        
         if (snake != null) {
             for (Point p : snake.getBody()) if (cand.contains(p)) return false;
         }
 
-        
         if (food != null) {
             for (int dx = 0; dx < cand.width; dx++) {
                 for (int dy = 0; dy < cand.height; dy++) {
@@ -91,7 +104,6 @@ public class ObstacleManager {
             }
         }
 
-        
         int g = GameConstants.MIN_GAP;
         Rectangle expanded = new Rectangle(cand.x - g, cand.y - g,
                 cand.width + 2 * g, cand.height + 2 * g);
