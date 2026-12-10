@@ -1,0 +1,86 @@
+import java.awt.Point;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Unit tests for Direction, Snake, and ScoreManager. */
+public final class CoreLogicTest {
+    private CoreLogicTest() {}
+
+    public static int runAll() {
+        testDirectionOpposites();
+        testSnakeInitializationAndWrapping();
+        testSnakeGrowthShrinkAndCollision();
+        testSnakeInvalidInputs();
+        testScoreManagerClampingAndHighScore();
+        return 5;
+    }
+
+    private static void testDirectionOpposites() {
+        TestAssert.assertTrue(Direction.UP.isOpposite(Direction.DOWN), "UP opposite DOWN");
+        TestAssert.assertTrue(Direction.DOWN.isOpposite(Direction.UP), "DOWN opposite UP");
+        TestAssert.assertTrue(Direction.LEFT.isOpposite(Direction.RIGHT), "LEFT opposite RIGHT");
+        TestAssert.assertTrue(Direction.RIGHT.isOpposite(Direction.LEFT), "RIGHT opposite LEFT");
+        TestAssert.assertFalse(Direction.UP.isOpposite(Direction.LEFT), "UP not opposite LEFT");
+    }
+
+    private static void testSnakeInitializationAndWrapping() {
+        Snake snake = new Snake(5, 5, Direction.RIGHT);
+        TestAssert.assertEquals(GameConstants.MIN_SNAKE_SIZE, snake.size(), "initial snake length");
+        TestAssert.assertEquals(new Point(5, 5), snake.getHead(), "initial head");
+        TestAssert.assertFalse(snake.selfCollision(), "initial snake must not self-collide");
+
+        // Opposite direction turn should be ignored
+        snake.requestDirection(Direction.LEFT);
+        snake.move(GameConstants.GRID_SIZE, false);
+        TestAssert.assertEquals(Direction.RIGHT, snake.getDirection(), "ignore reverse turn");
+        TestAssert.assertEquals(new Point(6, 5), snake.getHead(), "moved right");
+
+        // Wrap across left/top border seamlessly
+        Snake edgeSnake = new Snake(0, 0, Direction.UP);
+        edgeSnake.move(GameConstants.GRID_SIZE, false);
+        TestAssert.assertEquals(new Point(0, GameConstants.GRID_SIZE - 1), edgeSnake.getHead(), "wrap upward across top");
+    }
+
+    private static void testSnakeGrowthShrinkAndCollision() {
+        Snake snake = new Snake(5, 5, Direction.RIGHT);
+        snake.move(GameConstants.GRID_SIZE, true);
+        snake.move(GameConstants.GRID_SIZE, true);
+        TestAssert.assertEquals(GameConstants.MIN_SNAKE_SIZE + 2, snake.size(), "snake grew by 2");
+
+        // Shrinking never drops below MIN_SNAKE_SIZE
+        snake.shrink(10);
+        TestAssert.assertEquals(GameConstants.MIN_SNAKE_SIZE, snake.size(), "shrink floor is MIN_SNAKE_SIZE");
+
+        // Self-collision detection
+        List<Point> loop = new ArrayList<>();
+        loop.add(new Point(4, 4));
+        loop.add(new Point(4, 5));
+        loop.add(new Point(4, 4));
+        Snake colliding = new Snake(loop);
+        TestAssert.assertTrue(colliding.selfCollision(), "detects head hitting body segment");
+    }
+
+    private static void testSnakeInvalidInputs() {
+        Snake snake = new Snake(5, 5, Direction.RIGHT);
+        TestAssert.assertThrows(IllegalArgumentException.class, () -> snake.move(0, false), "non-positive gridSize");
+        TestAssert.assertThrows(IllegalArgumentException.class, () -> new Snake(new ArrayList<>()), "empty body rejected");
+        TestAssert.assertFalse(snake.containsPoint(null), "null point safely returns false");
+    }
+
+    private static void testScoreManagerClampingAndHighScore() {
+        ScoreManager sm = new ScoreManager(null);
+        sm.add(-50);
+        TestAssert.assertEquals(0, sm.getScore(), "score never drops below 0");
+
+        sm.add(30);
+        sm.recordGame();
+        TestAssert.assertEquals(30, sm.getSession(), "session tracks peak score");
+        TestAssert.assertEquals(30, sm.getAllTime(), "allTime updates even without Preferences backing");
+
+        sm.reset();
+        sm.add(10);
+        sm.recordGame();
+        TestAssert.assertEquals(30, sm.getSession(), "session keeps previous higher game");
+        TestAssert.assertEquals(30, sm.getAllTime(), "allTime keeps previous higher game");
+    }
+}
