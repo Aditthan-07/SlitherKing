@@ -12,7 +12,8 @@ public final class CoreLogicTest {
         testSnakeGrowthShrinkAndCollision();
         testSnakeInvalidInputs();
         testScoreManagerClampingAndHighScore();
-        return 5;
+        testPeekNextHeadAndGameConstants();
+        return 6;
     }
 
     private static void testDirectionOpposites() {
@@ -82,5 +83,17 @@ public final class CoreLogicTest {
         sm.recordGame();
         TestAssert.assertEquals(30, sm.getSession(), "session keeps previous higher game");
         TestAssert.assertEquals(30, sm.getAllTime(), "allTime keeps previous higher game");
+    }
+
+    private static void testPeekNextHeadAndGameConstants() {
+        Snake snake = new Snake(GameConstants.GRID_SIZE - 1, 0, Direction.RIGHT);
+        Point peeked = snake.peekNextHead(GameConstants.GRID_SIZE);
+        TestAssert.assertEquals(new Point(0, 0), peeked, "peekNextHead wraps horizontally without mutating");
+        TestAssert.assertEquals(new Point(GameConstants.GRID_SIZE - 1, 0), snake.getHead(), "peekNextHead leaves head unchanged");
+
+        TestAssert.assertTrue(GameConstants.GRID_SIZE > GameConstants.OBS_SIZE + 2 * GameConstants.BORDER_MARGIN, "valid board space");
+        TestAssert.assertTrue(GameConstants.BASE_SPEED >= GameConstants.MIN_SPEED && GameConstants.MIN_SPEED > 0, "valid speed bounds");
+        TestAssert.assertTrue(GameConstants.START_X >= 0 && GameConstants.START_X < GameConstants.GRID_SIZE, "START_X in bounds");
+        TestAssert.assertTrue(GameConstants.START_Y >= 0 && GameConstants.START_Y < GameConstants.GRID_SIZE, "START_Y in bounds");
     }
 }
