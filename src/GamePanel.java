@@ -211,7 +211,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
         if (src != gameTimer || state != GameState.PLAYING) return;
 
-        Point nextHead = peekNextHead();
+        Point nextHead = snake.peekNextHead(GameConstants.GRID_SIZE);
         FoodType aboutToEat = food.checkEaten(nextHead);
         boolean growNow = (aboutToEat == FoodType.NORMAL || aboutToEat == FoodType.BONUS || aboutToEat == FoodType.STAR);
 
@@ -245,20 +245,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     
-    private Point peekNextHead() {
-        Point h = new Point(snake.getHead());
-        Direction next = snake.getNextDirection();
-        switch (next) {
-            case UP    -> h.y--;
-            case DOWN  -> h.y++;
-            case LEFT  -> h.x--;
-            case RIGHT -> h.x++;
-        }
-        h.x = (h.x + GameConstants.GRID_SIZE) % GameConstants.GRID_SIZE;
-        h.y = (h.y + GameConstants.GRID_SIZE) % GameConstants.GRID_SIZE;
-        return h;
-    }
-
     private void checkCollision() {
         if (snake.selfCollision()) { endGame(); return; }
         for (Point p : snake.getBody()) {

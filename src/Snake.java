@@ -32,21 +32,25 @@ public class Snake {
         }
     }
 
-    public void move(int gridSize, boolean grow) {
+    public Point peekNextHead(int gridSize) {
         if (gridSize <= 0) {
             throw new IllegalArgumentException("gridSize must be positive");
         }
-        direction = nextDirection;
         Point head = new Point(body.get(0));
-        switch (direction) {
+        switch (nextDirection) {
             case UP -> head.y--;
             case DOWN -> head.y++;
             case LEFT -> head.x--;
             case RIGHT -> head.x++;
         }
-
         head.x = Math.floorMod(head.x, gridSize);
         head.y = Math.floorMod(head.y, gridSize);
+        return head;
+    }
+
+    public void move(int gridSize, boolean grow) {
+        Point head = peekNextHead(gridSize);
+        direction = nextDirection;
         body.add(0, head);
         if (!grow) {
             body.remove(body.size() - 1);
