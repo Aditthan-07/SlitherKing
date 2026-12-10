@@ -1,36 +1,42 @@
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Snake {
 
     private final ArrayList<Point> body;
     private Direction direction;
-    private Direction nextDirection; 
+    private Direction nextDirection;
 
     public Snake(int startX, int startY, Direction startDir) {
         body = new ArrayList<>();
-        
-        body.add(new Point(startX, startY));
-        body.add(new Point(startX, startY));
-        direction     = startDir;
-        nextDirection = startDir;
+        reset(startX, startY, startDir);
     }
 
-    public Snake(ArrayList<Point> body) {
-        this.body = body;
+    public Snake(List<Point> body) {
+        if (body == null || body.isEmpty()) {
+            throw new IllegalArgumentException("Snake body must contain at least one segment");
+        }
+        this.body = new ArrayList<>(body.size());
+        for (Point p : body) {
+            this.body.add(new Point(p));
+        }
+        this.direction = Direction.RIGHT;
+        this.nextDirection = Direction.RIGHT;
     }
 
-    
     public void requestDirection(Direction d) {
         if (d != null && !d.isOpposite(direction)) {
             nextDirection = d;
         }
     }
 
-    
     public void move(int gridSize, boolean grow) {
-        direction = nextDirection; 
+        if (gridSize <= 0) {
+            throw new IllegalArgumentException("gridSize must be positive");
+        }
+        direction = nextDirection;
         Point head = new Point(body.get(0));
         switch (direction) {
             case UP -> head.y--;
@@ -38,15 +44,17 @@ public class Snake {
             case LEFT -> head.x--;
             case RIGHT -> head.x++;
         }
-        
-        head.x = (head.x + gridSize) % gridSize;
-        head.y = (head.y + gridSize) % gridSize;
+
+        head.x = Math.floorMod(head.x, gridSize);
+        head.y = Math.floorMod(head.y, gridSize);
         body.add(0, head);
-        if (!grow) body.remove(body.size() - 1);
+        if (!grow) {
+            body.remove(body.size() - 1);
+        }
     }
 
-    
     public void shrink(int count) {
+        if (count <= 0) return;
         for (int i = 0; i < count; i++) {
             if (body.size() > GameConstants.MIN_SNAKE_SIZE) {
                 body.remove(body.size() - 1);
@@ -54,8 +62,8 @@ public class Snake {
         }
     }
 
-    
     public void grow(int count) {
+        if (count <= 0 || body.isEmpty()) return;
         Point tail = body.get(body.size() - 1);
         for (int i = 0; i < count; i++) {
             body.add(new Point(tail));
@@ -63,14 +71,13 @@ public class Snake {
     }
 
     public Point getHead()              { return body.get(0); }
-    public List<Point> getBody()        { return body; }
+    public List<Point> getBody()        { return Collections.unmodifiableList(body); }
     public int size()                   { return body.size(); }
     public Direction getDirection()     { return direction; }
     public Direction getNextDirection() { return nextDirection; }
 
-    public boolean containsPoint(Point p) { return body.contains(p); }
+    public boolean containsPoint(Point p) { return p != null && body.contains(p); }
 
-    
     public boolean selfCollision() {
         Point head = getHead();
         for (int i = 1; i < body.size(); i++) {
@@ -79,12 +86,27 @@ public class Snake {
         return false;
     }
 
-    
     public void reset(int startX, int startY, Direction startDir) {
+        if (startDir == null) {
+            throw new IllegalArgumentException("startDir must not be null");
+        }
         body.clear();
-        body.add(new Point(startX, startY));
-        body.add(new Point(startX, startY));
-        direction     = startDir;
+        int dx = switch (startDir) {
+            case RIGHT -> -1;
+            case LEFT -> 1;
+            default -> 0;
+        };
+        int dy = switch (startDir) {
+            case DOWN -> -1;
+            case UP -> 1;
+            default -> 0;
+        };
+        for (int i = 0; i < GameConstants.MIN_SNAKE_SIZE; i++) {
+            int x = Math.floorMod(startX + dx * i, GameConstants.GRID_SIZE);
+            int y = Math.floorMod(startY + dy * i, GameConstants.GRID_SIZE);
+            body.add(new Point(x, y));
+        }
+        direction = startDir;
         nextDirection = startDir;
     }
 }
