@@ -36,39 +36,44 @@ public class FoodManager {
     
 
     public void spawnNormal(Snake snake, List<Rectangle2D> obstacles) {
-        normalFood = new FoodItem(FoodType.NORMAL, findFreePoint(snake, obstacles));
+        Point p = findFreePoint(snake, obstacles);
+        if (p != null) {
+            normalFood = new FoodItem(FoodType.NORMAL, p);
+        }
     }
 
     public void trySpawnBonus(Snake snake, List<Rectangle2D> obstacles) {
         if (bonusFood != null) return;
-        Point p = findFreePointNear(normalFood.position, 5, snake, obstacles);
+        Point p = (normalFood != null)
+            ? findFreePointNear(normalFood.position, 5, snake, obstacles)
+            : findFreePoint(snake, obstacles);
         if (p == null) return;
         bonusFood = new FoodItem(FoodType.BONUS, p);
         int secs = GameConstants.SPECIAL_FOOD_MIN_SEC + random.nextInt(GameConstants.SPECIAL_FOOD_EXTRA + 1);
-        bonusTimer = makeExpireTimer(secs, () -> { bonusFood = null; onRepaint.run(); });
+        bonusTimer = makeExpireTimer(secs, () -> { bonusFood = null; notifyRepaint(); });
     }
 
     public void trySpawnPoison(Snake snake, List<Rectangle2D> obstacles) {
         if (poisonFood != null) return;
         Point p = findFreePoint(snake, obstacles);
+        if (p == null) return;
         poisonFood = new FoodItem(FoodType.POISON, p);
         int secs = GameConstants.SPECIAL_FOOD_MIN_SEC + random.nextInt(GameConstants.SPECIAL_FOOD_EXTRA + 1);
-        poisonTimer = makeExpireTimer(secs, () -> { poisonFood = null; onRepaint.run(); });
+        poisonTimer = makeExpireTimer(secs, () -> { poisonFood = null; notifyRepaint(); });
     }
 
     public void trySpawnStar(Snake snake, List<Rectangle2D> obstacles) {
         if (starFood != null || starSpawnedThisLevel) return;
         Point p = findFreePoint(snake, obstacles);
+        if (p == null) return;
         starFood = new FoodItem(FoodType.STAR, p);
         starSpawnedThisLevel = true;
         int secs = GameConstants.SPECIAL_FOOD_MIN_SEC + random.nextInt(GameConstants.SPECIAL_FOOD_EXTRA + 1);
-        starTimer = makeExpireTimer(secs, () -> { starFood = null; onRepaint.run(); });
+        starTimer = makeExpireTimer(secs, () -> { starFood = null; notifyRepaint(); });
     }
 
-    
-
-    
     public FoodType checkEaten(Point head) {
+        if (head == null) return null;
         if (normalFood != null && head.equals(normalFood.position)) {
             return FoodType.NORMAL;
         }
@@ -84,8 +89,8 @@ public class FoodManager {
         return null;
     }
 
-    
     public void consume(FoodType type) {
+        if (type == null) return;
         switch (type) {
             case NORMAL -> normalFood = null;
             case BONUS -> {
@@ -129,18 +134,24 @@ public class FoodManager {
     }
 
     private Point findFreePoint(Snake snake, List<Rectangle2D> obstacles) {
-        int x, y;
-        int attempts = 0;
-        int spawnMax = GameConstants.GRID_SIZE - 1;
-        do {
-            x = random.nextInt(spawnMax);
-            y = random.nextInt(spawnMax);
-            attempts++;
-            if (attempts > 1000) break;
-        } while (snake.containsPoint(new Point(x, y))
-                || isOnObstacle(x, y, obstacles)
-                || isOccupied(x, y));
-        return new Point(x, y);
+        int grid = GameConstants.GRID_SIZE;
+        for (int attempts = 0; attempts < 1000; attempts++) {
+            int x = random.nextInt(grid);
+            int y = random.nextInt(grid);
+            Point p = new Point(x, y);
+            if (!isBlocked(p, snake, obstacles)) {
+                return p;
+            }
+        }
+        for (int x = 0; x < grid; x++) {
+            for (int y = 0; y < grid; y++) {
+                Point p = new Point(x, y);
+                if (!isBlocked(p, snake, obstacles)) {
+                    return p;
+                }
+            }
+        }
+        return null;
     }
 
     private Point findFreePointNear(Point anchor, int radius,
@@ -151,16 +162,29 @@ public class FoodManager {
             int x = Math.max(0, Math.min(GameConstants.GRID_SIZE - 1, anchor.x + ox));
             int y = Math.max(0, Math.min(GameConstants.GRID_SIZE - 1, anchor.y + oy));
             Point p = new Point(x, y);
-            if (!snake.containsPoint(p) && !isOnObstacle(x, y, obstacles) && !isOccupied(x, y)) {
+            if (!isBlocked(p, snake, obstacles)) {
                 return p;
             }
         }
-        return null; 
+        return null;
+    }
+
+    private boolean isBlocked(Point p, Snake snake, List<Rectangle2D> obstacles) {
+        return (snake != null && snake.containsPoint(p))
+            || isOnObstacle(p.x, p.y, obstacles)
+            || isOccupied(p.x, p.y);
     }
 
     private boolean isOnObstacle(int x, int y, List<Rectangle2D> obstacles) {
+        if (obstacles == null) return false;
         for (Rectangle2D r : obstacles) if (r.contains(x, y)) return true;
         return false;
+    }
+
+    private void notifyRepaint() {
+        if (onRepaint != null) {
+            onRepaint.run();
+        }
     }
 
     private Timer makeExpireTimer(int seconds, Runnable action) {
