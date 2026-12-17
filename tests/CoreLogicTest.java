@@ -13,7 +13,9 @@ public final class CoreLogicTest {
         testSnakeInvalidInputs();
         testScoreManagerClampingAndHighScore();
         testPeekNextHeadAndGameConstants();
-        return 6;
+        testBufferedRapidCornerTurns();
+        testFoodTelemetryStreaksAndLevel();
+        return 8;
     }
 
     private static void testDirectionOpposites() {
@@ -95,5 +97,42 @@ public final class CoreLogicTest {
         TestAssert.assertTrue(GameConstants.BASE_SPEED >= GameConstants.MIN_SPEED && GameConstants.MIN_SPEED > 0, "valid speed bounds");
         TestAssert.assertTrue(GameConstants.START_X >= 0 && GameConstants.START_X < GameConstants.GRID_SIZE, "START_X in bounds");
         TestAssert.assertTrue(GameConstants.START_Y >= 0 && GameConstants.START_Y < GameConstants.GRID_SIZE, "START_Y in bounds");
+    }
+
+    private static void testBufferedRapidCornerTurns() {
+        Snake snake = new Snake(5, 5, Direction.RIGHT);
+        // Rapidly queue UP then LEFT within one tick: neither must be dropped or reverse illegally.
+        snake.requestDirection(Direction.UP);
+        snake.requestDirection(Direction.LEFT);
+        snake.requestDirection(Direction.DOWN); // exceeds 2-step queue capacity; ignored safely
+
+        snake.move(GameConstants.GRID_SIZE, false);
+        TestAssert.assertEquals(Direction.UP, snake.getDirection(), "first queued turn executes");
+        TestAssert.assertEquals(new Point(5, 4), snake.getHead(), "moved up to (5, 4)");
+
+        snake.move(GameConstants.GRID_SIZE, false);
+        TestAssert.assertEquals(Direction.LEFT, snake.getDirection(), "second queued turn executes cleanly");
+        TestAssert.assertEquals(new Point(4, 4), snake.getHead(), "moved left to (4, 4)");
+    }
+
+    private static void testFoodTelemetryStreaksAndLevel() {
+        ScoreManager sm = new ScoreManager(null);
+        sm.recordFoodConsumed(FoodType.NORMAL);
+        sm.recordFoodConsumed(FoodType.BONUS);
+        sm.recordFoodConsumed(FoodType.STAR);
+        TestAssert.assertEquals(3, sm.getTotalFoodEaten(), "tracks safe food total");
+        TestAssert.assertEquals(3, sm.getCurrentStreak(), "tracks active streak");
+        TestAssert.assertEquals(3, sm.getMaxStreak(), "updates max streak");
+
+        sm.recordFoodConsumed(FoodType.POISON);
+        TestAssert.assertEquals(0, sm.getCurrentStreak(), "poison resets active streak");
+        TestAssert.assertEquals(3, sm.getMaxStreak(), "max streak preserved");
+        TestAssert.assertEquals(1, sm.getPoisonEaten(), "poison counter incremented");
+
+        sm.add(GameConstants.SCORE_PER_LEVEL * 2);
+        TestAssert.assertEquals(3, sm.calculateLevel(), "level increments every SCORE_PER_LEVEL points");
+        sm.reset();
+        TestAssert.assertEquals(0, sm.getTotalFoodEaten(), "reset clears food telemetry");
+        TestAssert.assertEquals(0, sm.getMaxStreak(), "reset clears max streak");
     }
 }
