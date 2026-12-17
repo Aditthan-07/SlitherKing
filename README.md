@@ -19,7 +19,10 @@ An arcade-style Snake game built in Java Swing featuring dynamic gameplay mechan
 - **Diverse Consumables**: Spawns multiple food varieties with distinct visual cues, bonuses, point deductions, and temporary speed modifiers.
 - **Procedural Obstacles**: Timed obstacles spawn across the arena, requiring agility and strategic path planning.
 - **Dual Control Scheme**: Fluid gameplay via standard keyboard bindings (Arrow keys or WASD) alongside intuitive on-screen touch/mouse virtual joysticks.
-- **State Management**: Full support for Title, Playing, Paused, and Game Over states with instant restart capabilities.
+- **Buffered Corner Turning**: Up to 2 rapid turn keys (`W`/`A`/`S`/`D` or Arrows) queue cleanly per tick without self-reversing or dropping inputs.
+- **Difficulty Presets**: Select **Casual** (`1`), **Classic** (`2`), or **Blitz** (`3`) on the Title screen for distinct base tick speeds and minimum floor speeds.
+- **Streak & Telemetry Tracking**: Tracks safe-food combo streaks (`xN` HUD badge and Game Over max streak) alongside session and persistent high scores.
+- **State Management**: Full support for Title, Playing, Paused (`P` / `Esc`), and Game Over (`R` / `Space`) states with instant restart capabilities.
 - **Persistent High Scores**: High scores are preserved across sessions automatically using the Java Preferences API.
 - **Responsive Visuals & HUD**: Dynamic scaling to fit window and maximized displays, accented with gradient backgrounds, glowing collectibles, and a real-time HUD overlay.
 
@@ -34,9 +37,10 @@ SlitherKing accommodates both keyboard players and mouse/touch navigation:
 | Key | Action |
 |:---|:---|
 | **Arrow Keys** / **W, A, S, D** | Steer snake (Up, Down, Left, Right) |
-| **P** | Pause / Resume game |
-| **R** | Restart game (from Game Over screen) |
-| **Enter** | Start game (from Title screen) |
+| **P** / **Esc** | Pause / Resume game |
+| **1** / **2** / **3** | Select Casual / Classic / Blitz difficulty (Title screen) |
+| **R** / **Space** | Restart game (from Game Over screen) |
+| **Enter** / **Space** | Start game (from Title screen) |
 
 ### Virtual Joysticks (Mouse / Touch)
 
@@ -79,7 +83,8 @@ SlitherKing/
 │   ├── Snake.java             # Snake segment queue, direction, growth, and collision logic
 │   ├── FoodManager.java       # Food spawning, types, positions, and lifetime management
 │   ├── ObstacleManager.java   # Procedural obstacle block placement and regeneration
-│   ├── ScoreManager.java      # Score tracking, level calculations, and persistent storage
+│   ├── ScoreManager.java      # Score tracking, combo streaks, level calculations, and persistence
+│   ├── Difficulty.java        # Speed and obstacle scaling presets (Casual, Classic, Blitz)
 │   ├── GameConstants.java     # Central configuration for board dimensions, colors, speeds, and rules
 │   ├── Direction.java         # Enum defining directional vectors (UP, DOWN, LEFT, RIGHT)
 │   └── FoodType.java          # Enum defining collectible varieties (NORMAL, BONUS, POISON, STAR)
