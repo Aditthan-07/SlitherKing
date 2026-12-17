@@ -16,6 +16,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     private final ScoreManager scores;
     private final Random random;
 
+    private Difficulty difficulty = Difficulty.CLASSIC;
     private int level       = 1;
     private int speed       = GameConstants.BASE_SPEED;
     private int baseSpeed   = GameConstants.BASE_SPEED;
@@ -128,7 +129,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     private void startGame() {
         level     = 1;
-        baseSpeed = GameConstants.BASE_SPEED;
+        baseSpeed = difficulty.tickDelayForLevel(level);
         speed     = baseSpeed;
         showRestart       = false;
         isSpeedBoostActive= false;
@@ -139,7 +140,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
         obstacles.generate(level, snake, null);
 
-        food.stopAllTimers();
+        food.clearAll();
         food = new FoodManager(random, this::repaint);
         food.spawnNormal(snake, toRect2D(obstacles.getObstacles()));
 
@@ -230,10 +231,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (food.getStar() == null && random.nextDouble() < GameConstants.STAR_SPAWN_CHANCE)
             food.trySpawnStar(snake, obs2d);
 
-        if (scores.getScore() >= level * GameConstants.SCORE_PER_LEVEL) {
-            level++;
+        if (scores.calculateLevel() > level) {
+            level = scores.calculateLevel();
             food.resetLevelStar();
-            baseSpeed = Math.max(GameConstants.MIN_SPEED, baseSpeed - GameConstants.SPEED_STEP);
+            baseSpeed = difficulty.tickDelayForLevel(level);
             if (!isSpeedBoostActive) {
                 speed = baseSpeed;
                 gameTimer.setDelay(speed);
@@ -254,6 +255,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     private void handleEating(FoodType eaten) {
         if (eaten == null) return;
+        scores.recordFoodConsumed(eaten);
         List<FoodManager.Rectangle2D> obs2d = toRect2D(obstacles.getObstacles());
         switch (eaten) {
             case NORMAL -> {
@@ -283,7 +285,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     private void activateSpeedBoost() {
         stop(speedBoostTimer);
-        speed = Math.max(GameConstants.MIN_SPEED, baseSpeed - GameConstants.SPEED_BOOST_AMOUNT);
+        speed = Math.max(difficulty.getMinSpeedMs(), baseSpeed - GameConstants.SPEED_BOOST_AMOUNT);
         gameTimer.setDelay(speed);
         isSpeedBoostActive = true;
         speedBoostTimer = new Timer(GameConstants.SPEED_BOOST_DURATION, this);
@@ -494,7 +496,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     private void drawHUD(Graphics2D g2) {
         
-        String hud = "Score: " + scores.getScore() + "   Level: " + level;
+        String hud = "Score: " + scores.getScore() + "   Lv " + level + " [" + difficulty.getLabel() + "]";
+        if (scores.getCurrentStreak() >= 3) hud += "  x" + scores.getCurrentStreak();
         if (isSpeedBoostActive) hud += "  ⚡ BOOST";
         g2.setFont(new Font(GameConstants.FONT_NAME, Font.BOLD, 18));
         FontMetrics fm = g2.getFontMetrics();
@@ -670,7 +673,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         g2.setColor(GameConstants.STAR_FILL);
         g2.setFont(new Font(GameConstants.FONT_NAME, Font.BOLD, 22));
         fm = g2.getFontMetrics();
-        String hs = "All-time best: " + scores.getAllTime();
+        String hs = "All-time best: " + scores.getAllTime() + "   •   Mode: " + difficulty.getLabel() + " (1/2/3)";
         g2.drawString(hs, (getWidth() - fm.stringWidth(hs)) / 2, titleY + tileSize * 4);
 
         
@@ -734,7 +737,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         g2.setFont(new Font(GameConstants.FONT_NAME, Font.PLAIN, 18));
         fm = g2.getFontMetrics();
         g2.setColor(GameConstants.STAR_FILL);
-        String sessionLine = "Session best: " + scores.getSession() + "   All-time: " + scores.getAllTime();
+        String sessionLine = "Session: " + scores.getSession() + "   Best: " + scores.getAllTime() + "   Max Streak: x" + scores.getMaxStreak();
         g2.drawString(sessionLine, (getWidth() - fm.stringWidth(sessionLine)) / 2, getHeight() / 2 + tileSize);
 
         if (showRestart) {
@@ -771,9 +774,14 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     @Override public void keyPressed(KeyEvent e) {
         int k = e.getKeyCode();
-        if (state == GameState.TITLE && k == KeyEvent.VK_ENTER) { startGame(); return; }
-        if (state == GameState.GAME_OVER && showRestart && k == KeyEvent.VK_R) { startGame(); return; }
-        if (k == KeyEvent.VK_P && (state == GameState.PLAYING || state == GameState.PAUSED)) {
+        if (state == GameState.TITLE) {
+            if (k == KeyEvent.VK_1) { difficulty = Difficulty.CASUAL; repaint(); return; }
+            if (k == KeyEvent.VK_2) { difficulty = Difficulty.CLASSIC; repaint(); return; }
+            if (k == KeyEvent.VK_3) { difficulty = Difficulty.BLITZ; repaint(); return; }
+            if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE) { startGame(); return; }
+        }
+        if (state == GameState.GAME_OVER && showRestart && (k == KeyEvent.VK_R || k == KeyEvent.VK_SPACE)) { startGame(); return; }
+        if ((k == KeyEvent.VK_P || k == KeyEvent.VK_ESCAPE) && (state == GameState.PLAYING || state == GameState.PAUSED)) {
             togglePause(); return;
         }
         if (state != GameState.PLAYING) return;
