@@ -9,6 +9,12 @@ public class ScoreManager {
     private int score   = 0;
     private int session = 0;
     private int allTime = 0;
+    private int totalFoodEaten = 0;
+    private int bonusEaten     = 0;
+    private int starsCollected = 0;
+    private int poisonEaten    = 0;
+    private int currentStreak  = 0;
+    private int maxStreak      = 0;
 
     public ScoreManager() {
         this(defaultPrefs());
@@ -33,10 +39,50 @@ public class ScoreManager {
         }
     }
 
-    public void reset() { score = 0; }
+    public void reset() {
+        score = 0;
+        totalFoodEaten = 0;
+        bonusEaten = 0;
+        starsCollected = 0;
+        poisonEaten = 0;
+        currentStreak = 0;
+        maxStreak = 0;
+    }
 
     public void add(int delta) {
         score = Math.max(0, score + delta);
+    }
+
+    /** Records consumed food telemetry and updates safe streak counters. */
+    public void recordFoodConsumed(FoodType type) {
+        if (type == null) return;
+        switch (type) {
+            case NORMAL -> {
+                totalFoodEaten++;
+                currentStreak++;
+            }
+            case BONUS -> {
+                totalFoodEaten++;
+                bonusEaten++;
+                currentStreak++;
+            }
+            case STAR -> {
+                totalFoodEaten++;
+                starsCollected++;
+                currentStreak++;
+            }
+            case POISON -> {
+                poisonEaten++;
+                currentStreak = 0;
+            }
+        }
+        if (currentStreak > maxStreak) {
+            maxStreak = currentStreak;
+        }
+    }
+
+    public int calculateLevel() {
+        return Math.max(1, 1 + (score / GameConstants.SCORE_PER_LEVEL));
     }
 
     public void recordGame() {
@@ -54,7 +100,13 @@ public class ScoreManager {
         }
     }
 
-    public int getScore()    { return score;   }
-    public int getSession()  { return session; }
-    public int getAllTime()  { return allTime; }
+    public int getScore()          { return score;          }
+    public int getSession()        { return session;        }
+    public int getAllTime()        { return allTime;        }
+    public int getTotalFoodEaten() { return totalFoodEaten; }
+    public int getBonusEaten()     { return bonusEaten;     }
+    public int getStarsCollected() { return starsCollected; }
+    public int getPoisonEaten()    { return poisonEaten;    }
+    public int getCurrentStreak()  { return currentStreak;  }
+    public int getMaxStreak()      { return maxStreak;      }
 }
