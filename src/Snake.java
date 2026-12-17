@@ -1,13 +1,17 @@
 import java.awt.Point;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.List;
 
 public class Snake {
 
+    private static final int MAX_QUEUED_TURNS = 2;
+
     private final ArrayList<Point> body;
+    private final Deque<Direction> turnQueue = new ArrayDeque<>(MAX_QUEUED_TURNS);
     private Direction direction;
-    private Direction nextDirection;
 
     public Snake(int startX, int startY, Direction startDir) {
         body = new ArrayList<>();
@@ -23,21 +27,41 @@ public class Snake {
             this.body.add(new Point(p));
         }
         this.direction = Direction.RIGHT;
-        this.nextDirection = Direction.RIGHT;
+        this.turnQueue.clear();
     }
 
     public void requestDirection(Direction d) {
-        if (d != null && !d.isOpposite(direction)) {
-            nextDirection = d;
+        if (d == null) return;
+        Direction reference = turnQueue.isEmpty() ? direction : turnQueue.peekLast();
+        if (d == reference || d.isOpposite(reference)) {
+            return;
+        }
+        if (turnQueue.size() < MAX_QUEUED_TURNS) {
+            turnQueue.addLast(d);
         }
     }
 
     public Point peekNextHead(int gridSize) {
+        Direction stepDir = turnQueue.isEmpty() ? direction : turnQueue.peekFirst();
+        return stepFrom(stepDir, gridSize);
+    }
+
+    public void move(int gridSize, boolean grow) {
+        Direction stepDir = turnQueue.isEmpty() ? direction : turnQueue.pollFirst();
+        Point head = stepFrom(stepDir, gridSize);
+        direction = stepDir;
+        body.add(0, head);
+        if (!grow) {
+            body.remove(body.size() - 1);
+        }
+    }
+
+    private Point stepFrom(Direction stepDir, int gridSize) {
         if (gridSize <= 0) {
             throw new IllegalArgumentException("gridSize must be positive");
         }
         Point head = new Point(body.get(0));
-        switch (nextDirection) {
+        switch (stepDir) {
             case UP -> head.y--;
             case DOWN -> head.y++;
             case LEFT -> head.x--;
@@ -46,15 +70,6 @@ public class Snake {
         head.x = Math.floorMod(head.x, gridSize);
         head.y = Math.floorMod(head.y, gridSize);
         return head;
-    }
-
-    public void move(int gridSize, boolean grow) {
-        Point head = peekNextHead(gridSize);
-        direction = nextDirection;
-        body.add(0, head);
-        if (!grow) {
-            body.remove(body.size() - 1);
-        }
     }
 
     public void shrink(int count) {
@@ -78,7 +93,9 @@ public class Snake {
     public List<Point> getBody()        { return Collections.unmodifiableList(body); }
     public int size()                   { return body.size(); }
     public Direction getDirection()     { return direction; }
-    public Direction getNextDirection() { return nextDirection; }
+    public Direction getNextDirection() {
+        return turnQueue.isEmpty() ? direction : turnQueue.peekFirst();
+    }
 
     public boolean containsPoint(Point p) { return p != null && body.contains(p); }
 
@@ -111,6 +128,6 @@ public class Snake {
             body.add(new Point(x, y));
         }
         direction = startDir;
-        nextDirection = startDir;
+        turnQueue.clear();
     }
 }
