@@ -13,7 +13,9 @@ public final class ManagersTest {
         testFoodBonusWithoutNormalAndConsumeLifecycle();
         testObstacleGenerationAndStartSafeZone();
         testObstacleRefreshBoundedOnExtremeLevel();
-        return 4;
+        testDifficultyScalingBounds();
+        testFoodManagerClearAllAndSpecialCount();
+        return 6;
     }
 
     private static void testFoodSpawnAndAvoidsSnakeAndObstacles() {
@@ -82,5 +84,30 @@ public final class ManagersTest {
         om.generate(250, snake, fm);
         om.refresh(250, snake, fm);
         TestAssert.assertTrue(om.getObstacles().size() > 0, "places feasible obstacles without hanging");
+    }
+
+    private static void testDifficultyScalingBounds() {
+        TestAssert.assertTrue(
+            Difficulty.CASUAL.getBaseSpeedMs() > Difficulty.CLASSIC.getBaseSpeedMs()
+                && Difficulty.CLASSIC.getBaseSpeedMs() > Difficulty.BLITZ.getBaseSpeedMs(),
+            "difficulty presets strictly ordered by tick speed"
+        );
+        TestAssert.assertEquals(Difficulty.BLITZ.getMinSpeedMs(), Difficulty.BLITZ.tickDelayForLevel(500), "tick delay floors at preset minimum");
+        TestAssert.assertEquals(GameConstants.BASE_OBSTACLE_COUNT + 1, Difficulty.BLITZ.obstacleCountForLevel(1), "BLITZ adds extra obstacle");
+    }
+
+    private static void testFoodManagerClearAllAndSpecialCount() {
+        FoodManager fm = new FoodManager(new Random(77L), null);
+        Snake snake = new Snake(5, 5, Direction.RIGHT);
+        fm.spawnNormal(snake, Collections.emptyList());
+        fm.trySpawnBonus(snake, Collections.emptyList());
+        fm.trySpawnPoison(snake, Collections.emptyList());
+        TestAssert.assertEquals(2, fm.activeSpecialCount(), "counts active special items");
+
+        fm.clearAll();
+        TestAssert.assertNull(fm.getNormal(), "normal cleared");
+        TestAssert.assertNull(fm.getBonus(), "bonus cleared");
+        TestAssert.assertNull(fm.getPoison(), "poison cleared");
+        TestAssert.assertEquals(0, fm.activeSpecialCount(), "special count resets to 0");
     }
 }
