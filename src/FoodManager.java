@@ -113,6 +113,27 @@ public class FoodManager {
         stopTimer(starTimer);
     }
 
+    /** Stops all active expiration timers and clears every food slot. */
+    public void clearAll() {
+        stopAllTimers();
+        normalFood = null;
+        bonusFood = null;
+        poisonFood = null;
+        starFood = null;
+        bonusTimer = null;
+        poisonTimer = null;
+        starTimer = null;
+        starSpawnedThisLevel = false;
+    }
+
+    public int activeSpecialCount() {
+        int count = 0;
+        if (bonusFood != null) count++;
+        if (poisonFood != null) count++;
+        if (starFood != null) count++;
+        return count;
+    }
+
     
 
     public FoodItem getNormal()  { return normalFood; }
