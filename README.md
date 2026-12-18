@@ -99,7 +99,7 @@ SlitherKing/
 ### Key Technical Details
 
 - **Game Engine**: Driven by Swing `Timer` loops handling tick updates, obstacle refreshes, and animated transitions at consistent intervals.
-- **Persistence**: High score data is managed via `java.util.prefs.Preferences` under user space, requiring no external database or local configuration files.
+- **Persistence & Scoring**: High score data is managed via `java.util.prefs.Preferences` under user space, with overflow-safe clamping and streak tracking in `ScoreManager`.
 - **Rendering**: Implemented through Java 2D graphics (`Graphics2D`) with anti-aliasing hints, custom geometric scaling, and gradient rendering.
 
 ---
