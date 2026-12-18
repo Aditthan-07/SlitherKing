@@ -50,7 +50,14 @@ public class ScoreManager {
     }
 
     public void add(int delta) {
-        score = Math.max(0, score + delta);
+        long updated = (long) score + delta;
+        if (updated <= 0L) {
+            score = 0;
+        } else if (updated >= Integer.MAX_VALUE) {
+            score = Integer.MAX_VALUE;
+        } else {
+            score = (int) updated;
+        }
     }
 
     /** Records consumed food telemetry and updates safe streak counters. */
