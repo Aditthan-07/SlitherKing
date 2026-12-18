@@ -131,6 +131,8 @@ public final class CoreLogicTest {
 
         sm.add(GameConstants.SCORE_PER_LEVEL * 2);
         TestAssert.assertEquals(3, sm.calculateLevel(), "level increments every SCORE_PER_LEVEL points");
+        sm.add(Integer.MAX_VALUE);
+        TestAssert.assertEquals(Integer.MAX_VALUE, sm.getScore(), "score clamps safely at Integer.MAX_VALUE");
         sm.reset();
         TestAssert.assertEquals(0, sm.getTotalFoodEaten(), "reset clears food telemetry");
         TestAssert.assertEquals(0, sm.getMaxStreak(), "reset clears max streak");
