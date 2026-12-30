@@ -15,7 +15,8 @@ public final class ManagersTest {
         testObstacleRefreshBoundedOnExtremeLevel();
         testDifficultyScalingBounds();
         testFoodManagerClearAllAndSpecialCount();
-        return 6;
+        testBonusFallbackAndNullObstacleGuard();
+        return 7;
     }
 
     private static void testFoodSpawnAndAvoidsSnakeAndObstacles() {
@@ -109,5 +110,34 @@ public final class ManagersTest {
         TestAssert.assertNull(fm.getBonus(), "bonus cleared");
         TestAssert.assertNull(fm.getPoison(), "poison cleared");
         TestAssert.assertEquals(0, fm.activeSpecialCount(), "special count resets to 0");
+    }
+
+    private static void testBonusFallbackAndNullObstacleGuard() {
+        FoodManager fm = new FoodManager(new Random(5L), null);
+        Snake snake = new Snake(15, 15, Direction.RIGHT);
+        try {
+            // Normal food near (1,1); surround the entire 11x11 near-radius neighborhood (0..6, 0..6) except (1,1).
+            fm.spawnNormal(snake, Collections.singletonList(new FoodManager.Rectangle2D(0, 0, GameConstants.GRID_SIZE, GameConstants.GRID_SIZE)));
+            // Spawn normal at top-left safely without blocking whole grid, then block radius around normalFood.
+            fm.clearAll();
+            List<FoodManager.Rectangle2D> openBoard = Collections.singletonList(new FoodManager.Rectangle2D(2, 2, 1, 1));
+            fm.spawnNormal(snake, openBoard);
+            FoodManager.FoodItem norm = fm.getNormal();
+            TestAssert.assertNotNull(norm, "normal food placed");
+
+            int rx = Math.max(0, norm.position.x - 5);
+            int ry = Math.max(0, norm.position.y - 5);
+            int rw = Math.min(GameConstants.GRID_SIZE - rx, 11);
+            int rh = Math.min(GameConstants.GRID_SIZE - ry, 11);
+            List<FoodManager.Rectangle2D> crowded = java.util.Arrays.asList(
+                null,
+                new FoodManager.Rectangle2D(rx, ry, rw, rh)
+            );
+            fm.trySpawnBonus(snake, crowded);
+            TestAssert.assertNotNull(fm.getBonus(), "bonus falls back to global free cell when local radius is blocked");
+            TestAssert.assertFalse(crowded.get(1).contains(fm.getBonus().position.x, fm.getBonus().position.y), "bonus avoids blocked radius");
+        } finally {
+            fm.stopAllTimers();
+        }
     }
 }

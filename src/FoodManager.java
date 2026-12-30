@@ -47,6 +47,9 @@ public class FoodManager {
         Point p = (normalFood != null)
             ? findFreePointNear(normalFood.position, 5, snake, obstacles)
             : findFreePoint(snake, obstacles);
+        if (p == null && normalFood != null) {
+            p = findFreePoint(snake, obstacles);
+        }
         if (p == null) return;
         bonusFood = new FoodItem(FoodType.BONUS, p);
         int secs = GameConstants.SPECIAL_FOOD_MIN_SEC + random.nextInt(GameConstants.SPECIAL_FOOD_EXTRA + 1);
@@ -111,6 +114,9 @@ public class FoodManager {
         stopTimer(bonusTimer);
         stopTimer(poisonTimer);
         stopTimer(starTimer);
+        bonusTimer = null;
+        poisonTimer = null;
+        starTimer = null;
     }
 
     /** Stops all active expiration timers and clears every food slot. */
@@ -198,7 +204,7 @@ public class FoodManager {
 
     private boolean isOnObstacle(int x, int y, List<Rectangle2D> obstacles) {
         if (obstacles == null) return false;
-        for (Rectangle2D r : obstacles) if (r.contains(x, y)) return true;
+        for (Rectangle2D r : obstacles) if (r != null && r.contains(x, y)) return true;
         return false;
     }
 
